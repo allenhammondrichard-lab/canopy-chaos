@@ -30,7 +30,7 @@ button{font:700 18px system-ui,sans-serif;border:0;border-radius:40px;padding:14
 <div id="hud"><span id="left"></span><span id="time"></span></div>
 <button class="t" id="reload" style="right:104px;bottom:calc(150px + env(safe-area-inset-bottom,0px))">Reload</button><button class="t" id="swap" style="right:16px;bottom:calc(210px + env(safe-area-inset-bottom,0px))">Switch</button><button class="t" id="melee" style="right:104px;bottom:calc(240px + env(safe-area-inset-bottom,0px))">Bonk</button><button class="t" id="aim" style="right:192px;bottom:calc(150px + env(safe-area-inset-bottom,0px))">Aim</button><button class="t" id="drive" style="right:192px;bottom:calc(60px + env(safe-area-inset-bottom,0px))">Drive</button><button class="t" id="jump">Jump</button><button class="t" id="punch" style="right:16px;bottom:calc(120px + env(safe-area-inset-bottom,0px))">Bonk</button><button class="t" id="grab">Grab</button>
 <div id="scope" style="display:none"><i></i><b></b><u></u></div><div id="hit" style="position:fixed;inset:0;pointer-events:none;opacity:0"></div><div id="hp" role="img" style="display:none"><b>HP</b><span></span></div><div id="gloom" style="display:none;position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.82) 100%)"></div><button id="pause" style="display:none">Menu</button>
-<div id="load" style="position:fixed;inset:0;z-index:20;background:#17324d;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center"><h1>Canopy Chaos</h1><span>Loading the farm...</span><progress style="width:220px;accent-color:#ffd23f"></progress><button onclick="this.parentNode.remove()">Skip</button></div>
+<div id="load" style="position:fixed;inset:0;z-index:20;background:#17324d;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center"><h1>Canopy Chaos</h1><span style="padding:0 20px;text-align:center">Loading the farm...<br>On a phone this can take about 20 seconds.</span><noscript><p style="padding:0 20px"><b>This is only a preview, so the game cannot run here.</b> Open it in Chrome or Safari, or use the website link.</p></noscript><progress style="width:220px;accent-color:#ffd23f"></progress><button onclick="this.parentNode.remove()">Skip</button></div>
 <div id="menu">
 <h1>Canopy Chaos</h1>
 <p id="msg">Bonk all 10 monkeys 3 times each. They bump back! Walk into a paint blaster to grab it, then click, press F or tap Bonk to fire (VR: right trigger). To reload, press R (or the Reload button) to load a clip, then again to pull it back. In VR, press B to drop the clip, grab a new one at your hip with your left hand, push it into the gun, then grab the handle and pull it back. B can do each step for you.</p>
@@ -95,13 +95,13 @@ const ROUND=120,clockText=()=>{const q=Math.max(0,Math.ceil(ROUND-t));return Mat
 function hud(){$('left').textContent=(net.on&&net.lag?'Waiting for the host... ':'')+(pb?(mt=='blue'?`Blue (you) ${sb}  Red ${sr}`:`Red (you) ${sr}  Blue ${sb}`):inf?(me?'You are RED! Tag blue. ':'You are BLUE. ')+`${names[pick]}. Red ${npcs.filter(n=>n.sick).length+(net.on?humans().filter(h=>h.red).length:0)}/${10+(net.on?humans().length:0)}`:`Bonked ${got}/${npcs.length}`)+(gun?`  ${W[wi][0]} `+gunNote():'')+carNote();$('time').textContent=(inf||pb?clockText():t.toFixed(1)+'s')+(best&&!inf&&!pb?`  Best ${best.toFixed(1)}`:'')}
 function startRound(){if(R.xr.isPresenting)$('gloom').style.display='none';mt=isClient()?teamOf(net.id):'blue';p.set(net.id*1.2,0,8);v.set(0,0,0);yaw=pitch=t=got=0;npcs.forEach(n=>{n.tag=false;n.g.visible=true;n.hp=3;n.cd=0;n.g.scale.setScalar(1)});gun=false;resetGuns();wi=0;am=W.map(w=>w[1]);setup();resetBrains();if(!pb){const [x,z]=freeSpot(p.x,p.z,0);p.x=x;p.z=z}shots.forEach(s=>S.remove(s.m));shots.length=0;playing=true;$('menu').style.display='none';closeVM();unpause();
  if(touch){$('jump').style.display=$('grab').style.display='block';$('punch').style.display=$('reload').style.display=inf?'none':'block'}
- else try{const q=R.domElement.requestPointerLock();q&&q.catch(()=>{})}catch(e){}}
+ else if(!R.xr.isPresenting)try{const q=R.domElement.requestPointerLock();q&&q.catch(()=>{})}catch(e){}}
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space'){e.preventDefault();if(!e.repeat)jumpQ=true}});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;mouseGrab=false;fire=false});
 const ptr={};
 const cv=R.domElement;
-cv.onpointerdown=e=>{if(playing&&net.on&&e.pointerType=='mouse'&&!document.pointerLockElement)try{const q=cv.requestPointerLock();q&&q.catch(()=>{})}catch(x){}try{cv.setPointerCapture(e.pointerId)}catch(x){}const move=e.pointerType=='touch'&&e.clientX<innerWidth/2;ptr[e.pointerId]={move,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};};
+cv.onpointerdown=e=>{if(playing&&net.on&&!R.xr.isPresenting&&e.pointerType=='mouse'&&!document.pointerLockElement)try{const q=cv.requestPointerLock();q&&q.catch(()=>{})}catch(x){}try{cv.setPointerCapture(e.pointerId)}catch(x){}const move=e.pointerType=='touch'&&e.clientX<innerWidth/2;ptr[e.pointerId]={move,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};};
 function look(dx,dy){const k=.004*Math.pow(C.fov/80,.9);yaw-=dx*k;pitch=Math.max(-1.4,Math.min(1.4,pitch-dy*k))}
 cv.onpointermove=e=>{if(document.pointerLockElement){look(e.movementX*.6,e.movementY*.6);return}const q=ptr[e.pointerId];if(!q)return;
  if(q.move){stick.x=Math.max(-1,Math.min(1,(e.clientX-q.sx)/50));stick.y=Math.max(-1,Math.min(1,(e.clientY-q.sy)/50))}
@@ -214,7 +214,7 @@ function vrFrame(frame){
 }
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(!ok)$('vrmsg').textContent='No VR headset found. Open this in your headset browser.'}).catch(()=>{$('vrmsg').textContent='VR is blocked here. Download the file and host it on a website.'});
 else $('vrmsg').textContent='This browser has no VR support. Open it in your headset browser.';
-$('vr').onclick=async()=>{if(paused)unpause();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});await R.xr.setSession(s);head=null;vm.last='';vm.key='';s.addEventListener('end',()=>{closeVM();if(playing&&!net.on)over('You left VR. Pick a mode and play again.');yaw=pitch=0;size()})}catch(e){$('vrmsg').textContent='Could not start VR here. Try the downloaded file on a website with your headset browser.'}};
+$('vr').onclick=async()=>{if(paused)unpause();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});await R.xr.setSession(s);head=null;vm.last='';vm.key='';s.addEventListener('end',()=>{closeVM();if(playing&&!net.on)over('You left VR. Pick a mode and play again.'+(oops?' (Problem: '+oops+')':''));yaw=pitch=0;size()})}catch(e){$('vrmsg').textContent='Could not start VR here. Try the downloaded file on a website with your headset browser.'}};
 const hemi=S.children.find(o=>o.isHemisphereLight),dayC=new THREE.Color('#7cc6e8'),nightC=new THREE.Color('#0b1030');let clock=0;
 const starPos=[];for(let i=0;i<300;i++){const a=Math.random()*6.28,e=.15+Math.random()*1.4;starPos.push(Math.cos(a)*Math.cos(e)*120,Math.sin(e)*120,Math.sin(a)*Math.cos(e)*120)}
 const starG=new THREE.BufferGeometry();starG.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
@@ -369,7 +369,7 @@ let paused=false,locked=false,fire=false;
 function pauseMenu(){if(!playing||paused||R.xr.isPresenting)return;paused=true;fire=holdFire=false;for(const k in keys)keys[k]=0;stick={x:0,y:0};document.exitPointerLock&&document.exitPointerLock();$('msg').textContent=net.on?'Careful, the game is still going!':'Paused';$('resume').style.display='block';gunGrid();$('pause').style.display='none';if(!net.on)$('go').textContent='Start a new game';$('menu').style.display='flex';$('menu').scrollTop=0}
 function gunGrid(){const b=$('guns');b.style.display=gun&&!inf?'grid':'none';if(!b.children.length)W.forEach((w,i)=>{const q=document.createElement('button');q.textContent=w[0];q.onclick=()=>{pickGun(i);$('resume').onclick()};b.append(q)});[...b.children].forEach((q,i)=>q.className=i==wi?'on':'')}
 function unpause(){paused=false;$('guns').style.display='none';$('resume').style.display='none';$('menu').style.display='none';$('pause').style.display='block'}
-$('pause').onclick=pauseMenu;$('resume').onclick=()=>{unpause();if(!touch)try{const q=cv.requestPointerLock();q&&q.catch(()=>{})}catch(e){}};
+$('pause').onclick=pauseMenu;$('resume').onclick=()=>{unpause();if(!touch&&!R.xr.isPresenting)try{const q=cv.requestPointerLock();q&&q.catch(()=>{})}catch(e){}};
 document.addEventListener('pointerlockchange',()=>{const on=!!document.pointerLockElement;if(!on&&locked&&playing)pauseMenu();locked=on});
 addEventListener('keydown',e=>{if(e.code=='Tab'&&playing)e.preventDefault();if((e.code=='KeyP'||e.code=='Tab'&&gun)&&!e.repeat&&playing)paused?$('resume').onclick():pauseMenu()});
 function over(text){playing=false;paused=false;hum(0);fire=holdFire=false;spin=spinWant=0;$('resume').style.display=$('pause').style.display=$('guns').style.display='none';vm.last=text;closeVM();document.exitPointerLock&&document.exitPointerLock();$('msg').textContent=text;if(!net.on)$('go').textContent='Play again';$('menu').style.display='flex'}
@@ -681,7 +681,7 @@ function gait(g,dt,aim){let u=gaits.get(g);if(!u)gaits.set(g,u={});if(!u.parts){
 // keeps things smooth: less hair far away, and less detail if the device is struggling
 let detail=2,slowT=0,slowN=0;const baseRatio=Math.min(devicePixelRatio,2);
 // one long pause is just a hiccup, but lots in a row means a slow device that needs help
-let lag=0;function watchSpeed(ms){if(document.hidden)return;if(ms>250){if(ms>2000||++lag<4)return;ms=250}else lag=0;slowT+=ms;if(++slowN<100&&slowT<6000)return;const avg=slowT/slowN;slowT=slowN=0;const bad=R.xr.isPresenting?17:31;if(avg<bad||!detail)return;detail--;gx=1e9;if(!R.xr.isPresenting){R.setPixelRatio(Math.min(baseRatio,detail?1.25:1));size()}if(!detail)sun.castShadow=false}
+let lag=0;let oops='';addEventListener('error',e=>{oops=String(e.message||'').slice(0,120)});cv.addEventListener('webglcontextlost',()=>{oops='the graphics ran out of memory'});function watchSpeed(ms){if(document.hidden)return;if(ms>250){if(ms>2000||++lag<4)return;ms=250}else lag=0;slowT+=ms;if(++slowN<100&&slowT<6000)return;const avg=slowT/slowN;slowT=slowN=0;const bad=R.xr.isPresenting?17:31;if(avg<bad||!detail)return;detail--;gx=1e9;if(!R.xr.isPresenting){R.setPixelRatio(Math.min(baseRatio,detail?1.25:1));size()}if(!detail)sun.castShadow=false}
 function hairNear(n){const h=n.hairs||(n.hairs=(()=>{const a=[];n.g.traverse(o=>{if(o.name=='hair')a.push(o)});return a})()),on=n.g.position.distanceTo(p)<(R.xr.isPresenting?[5,7,10]:[8,14,26])[detail]*80/Math.max(12,C.fov);if(n.hairOn!==on){n.hairOn=on;h.forEach(o=>o.visible=on)}}
 function moveAll(dt){npcs.forEach(hairNear);for(const n of npcs)if(!n.tag){gait(n.g,dt,pb);if(pb&&!n.weapon){n.weapon=friendGun(n.g,-.17,.935,1.0);n.weapon.rotation.y=Math.PI;n.weapon.traverse(o=>{if(o.isMesh)o.material.envMapIntensity=Math.max(.1,envNow)})}if(n.weapon)n.weapon.visible=pb}for(const r of net.pl.values())gait(r.g,dt,r.gun>0)}
 // trampolines instead of pink pads
@@ -1202,12 +1202,19 @@ p.set(0,0,8);
 // the first picture of each map draws everything once, even behind you, so the game does not freeze while you turn round
 const warmed=new Set(),spare=new THREE.Group();spare.visible=false;S.add(spare);
 for(const [g,m] of [[new THREE.PlaneGeometry(.01,.01),markMat('blue',splatTex)],[new THREE.PlaneGeometry(.01,.01),markMat('blue',dripTex[0])],[bitGeo,paintMat(PC('blue'))],[bitGeo,golfMat]]){const o=new THREE.Mesh(g,m);o.receiveShadow=true;o.position.y=-40;o.scale.setScalar(.01);spare.add(o)}
-function draw(){const k=[cur,pb,scary,sun.castShadow,R.xr.isPresenting].join();if(warmed.has(k)||!playing){R.render(S,C);return}
- warmed.add(k);const list=[];spare.visible=true;S.traverseVisible(o=>{if(o.frustumCulled&&(o.isMesh||o.isSprite)){o.frustumCulled=false;list.push(o)}});R.render(S,C);for(const o of list)o.frustumCulled=true;spare.visible=false}
+// in VR one long frame can make the headset close the game, so there the map appears bit by bit, two surfaces a frame
+const soon=[];function hurry(){for(const a of soon)for(const [o,l,f] of a){o.layers.mask=l;o.frustumCulled=f}soon.length=0}
+const panel=new Set([vmP,vmDot,...rays]);
+function draw(){const xr=R.xr.isPresenting,k=[cur,pb,scary,sun.castShadow,xr].join();
+ if(soon.length&&(!xr||k!==soon.key))hurry();
+ if(!soon.length&&!warmed.has(k)&&(playing||xr)){warmed.add(k);const by=new Map();spare.visible=true;S.traverseVisible(o=>{if((o.isMesh||o.isSprite||o.isPoints)&&!panel.has(o)){const m=o.material;if(!by.has(m))by.set(m,[]);by.get(m).push([o,o.layers.mask,o.frustumCulled]);o.frustumCulled=false;if(xr)o.layers.mask=0}});soon.push(...by.values());soon.key=k}
+ if(!soon.length){R.render(S,C);return}
+ if(!xr){R.render(S,C);hurry();spare.visible=false;return}
+ const now2=soon.splice(0,2);for(const a of now2)for(const q of a)q[0].layers.mask=q[1];R.render(S,C);for(const a of now2)for(const q of a)q[0].frustumCulled=q[2];if(!soon.length)spare.visible=false}
 let last=performance.now();
 R.setAnimationLoop((time,frame)=>{const dt=Math.max(.001,Math.min(.033,(time-last)/1000));watchSpeed(time-last);last=time;const xr=R.xr.isPresenting;
  if(xr&&frame)vrFrame(frame);
- const hold=!net.on&&(xr?vm.open:paused);if(playing&&!hold)update(dt);
+ const hold=!net.on&&(xr?vm.open||soon.length>0:paused);if(playing&&!hold)update(dt);
  mitts.forEach(m=>m.visible=!xr);scopeTick(dt);grip(dt);
  if(xr){const o=(head||new THREE.Vector3()).clone().applyAxisAngle(up,yaw);rig.position.copy(p).sub(o);rig.rotation.y=yaw;drawBoard()}
  else{rig.position.copy(p);rig.rotation.y=0;C.position.set(0,HT,0);C.rotation.set(pitch,yaw,0)}
